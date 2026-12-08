@@ -8,6 +8,21 @@ const searchBtn = document.getElementById("search-btn");
 const currentWeatherEl = document.getElementById("current-weather");
 
 // --- Fetch current weather for a city ---
+
+async function getForecast(city) {
+  const url = `${BASE_URL}/forecast?q=${encodeURIComponent(city)}&appid=${API_KEY}&units=metric`;
+  
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Forecast not found (${res.status})`);
+  
+  const data = await res.json();
+  
+  // The API gives us 40 items (every 3 hours). 
+  // Let's filter it so we only get one item per day (around 12:00 PM).
+  const dailyData = data.list.filter(item => item.dt_txt.includes("12:00:00"));
+  
+  return dailyData; 
+}
 async function getCurrentWeather(city) {
   const url = `${BASE_URL}/weather?q=${encodeURIComponent(city)}&appid=${API_KEY}&units=metric`;
 
@@ -54,12 +69,19 @@ async function handleSearch() {
   const city = cityInput.value.trim();
   if (!city) return;
 
-  try {
-    const data = await getCurrentWeather(city);
-    renderCurrentWeather(data);
+   try {
+    // Fetch both at the same time using Promise.all (Pro move!)
+    const [currentData, forecastData] = await Promise.all([
+      getCurrentWeather(city),
+      getForecast(city)
+    ]);
+
+    renderCurrentWeather(currentData);
+    renderForecast(forecastData); // Render the 5 days
+    
   } catch (err) {
     console.error(err);
-    currentWeatherEl.textContent = "Something went wrong. Check console.";
+    currentWeatherEl.innerHTML = `<p class="error-msg">Could not find weather for "${city}".</p>`;
   }
 }
 
@@ -74,3 +96,39 @@ window.addEventListener("load", () => {
   cityInput.value = "London";
   handleSearch();
 });
+
+
+
+function renderForecast(forecastData) {
+  const forecastEl = document.getElementById("forecast");
+  
+  // Clear any old data
+  forecastEl.innerHTML = ""; 
+
+  // Loop through the 5 days
+  forecastData.forEach(day => {
+    
+    // TODO: Grab the date, temp, and icon from `day`
+    // day.main.temp -> temperature
+    // day.weather[0].icon -> icon code
+    // day.dt_txt -> date string (e.g., "2023-10-25 12:00:00")
+    
+    // HINT: To get just the date (like "Oct 25"), you can use:
+    // new Date(day.dt_txt).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+
+    const iconUrl = `https://openweathermap.org/img/wn/${day.weather[0].icon}.png`;
+
+    // Create a card for each day and append it
+    const card = document.createElement("div");
+    card.className = "forecast-card";
+    
+    // BUILD YOUR HTML HERE (Replace the ???)
+    card.innerHTML = `
+      <p class="forecast-date">${forecastData}</p>
+      <img src="${iconUrl}" alt="icon" />
+      <p class="forecast-temp">??? °C</p>
+    `;
+    
+    forecastEl.appendChild(card);
+  });
+}
