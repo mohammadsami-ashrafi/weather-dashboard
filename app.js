@@ -6,7 +6,7 @@ const BASE_URL = "https://api.openweathermap.org/data/2.5";
 const cityInput = document.getElementById("city-input");
 const searchBtn = document.getElementById("search-btn");
 const currentWeatherEl = document.getElementById("current-weather");
-
+const locationBtn = document.getElementById("location-btn");
 // --- Fetch current weather for a city ---
 
 async function getForecast(city) {
@@ -67,6 +67,8 @@ function renderCurrentWeather(data) {
 // --- Search handler ---
 async function handleSearch() {
   const city = cityInput.value.trim();
+    // Save to localStorage
+  localStorage.setItem("lastCity", city);
   if (!city) return;
 
    try {
@@ -91,44 +93,114 @@ cityInput.addEventListener("keydown", (e) => {
 });
 
 // Temporary: auto-load one city so you see data on page load
-handleSearch = handleSearch; // (no-op, keeps linter quiet)
 window.addEventListener("load", () => {
-  cityInput.value = "London";
+  // Check if we have a saved city, otherwise default to London
+  const savedCity = localStorage.getItem("lastCity") || "London";
+  cityInput.value = savedCity;
   handleSearch();
 });
 
-
-
 function renderForecast(forecastData) {
   const forecastEl = document.getElementById("forecast");
-  
-  // Clear any old data
   forecastEl.innerHTML = ""; 
 
-  // Loop through the 5 days
   forecastData.forEach(day => {
-    
-    // TODO: Grab the date, temp, and icon from `day`
-    // day.main.temp -> temperature
-    // day.weather[0].icon -> icon code
-    // day.dt_txt -> date string (e.g., "2023-10-25 12:00:00")
-    
-    // HINT: To get just the date (like "Oct 25"), you can use:
-    // new Date(day.dt_txt).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
-
     const iconUrl = `https://openweathermap.org/img/wn/${day.weather[0].icon}.png`;
+    
+    // GET THE DATE
+    const dateString = new Date(day.dt_txt).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    
+    // GET THE TEMP (rounded)
+    const temp = Math.round(day.main.temp);
 
-    // Create a card for each day and append it
     const card = document.createElement("div");
     card.className = "forecast-card";
     
-    // BUILD YOUR HTML HERE (Replace the ???)
+    // MAKE SURE YOUR HTML USES THE VARIABLES ABOVE, NOT THE WHOLE OBJECT
     card.innerHTML = `
-      <p class="forecast-date">${forecastData}</p>
+      <p class="forecast-date">${dateString}</p>
       <img src="${iconUrl}" alt="icon" />
-      <p class="forecast-temp">??? °C</p>
+      <p class="forecast-temp">${temp} °C</p>
     `;
     
     forecastEl.appendChild(card);
   });
 }
+
+// function renderForecast(forecastData) {
+//   const forecastEl = document.getElementById("forecast");
+  
+//   // Clear any old data
+//   forecastEl.innerHTML = ""; 
+
+//   // Loop through the 5 days
+//   forecastData.forEach(day => {
+    
+//     // TODO: Grab the date, temp, and icon from `day`
+//     // day.main.temp -> temperature
+//     // day.weather[0].icon -> icon code
+//     // day.dt_txt -> date string (e.g., "2023-10-25 12:00:00")
+    
+//     // HINT: To get just the date (like "Oct 25"), you can use:
+//     // new Date(day.dt_txt).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+
+//     const iconUrl = `https://openweathermap.org/img/wn/${day.weather[0].icon}.png`;
+
+//     // Create a card for each day and append it
+//     const card = document.createElement("div");
+//     card.className = "forecast-card";
+    
+//     // BUILD YOUR HTML HERE (Replace the ???)
+//     card.innerHTML = `
+//       <p class="forecast-date">${forecastData}</p>
+//       <img src="${iconUrl}" alt="icon" />
+//       <p class="forecast-temp">??? °C</p>
+//     `;
+    
+//     forecastEl.appendChild(card);
+//   });
+// }
+
+// --- Geolocation ---
+locationBtn.addEventListener("click", () => {
+  if (!navigator.geolocation) {
+    alert("Geolocation is not supported by your browser");
+    return;
+  }
+
+  currentWeatherEl.innerHTML = `<p class="loading-msg">Getting your location...</p>`;
+  document.getElementById("forecast").innerHTML = "";
+
+  navigator.geolocation.getCurrentPosition(
+    async (position) => {
+      const lat = position.coords.latitude;
+      const lon = position.coords.longitude;
+      
+      // We need to fetch weather using coordinates instead of city name
+      try {
+        const url = `${BASE_URL}/weather?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("Location weather failed");
+        const data = await res.json();
+        
+        renderCurrentWeather(data);
+        cityInput.value = data.name; // Update the input box to show the city name!
+        localStorage.setItem("lastCity", data.name);
+        
+        // Fetch forecast for coordinates
+        const forecastUrl = `${BASE_URL}/forecast?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric`;
+        const forecastRes = await fetch(forecastUrl);
+        const forecastData = await forecastRes.json();
+        const dailyData = forecastData.list.filter(item => item.dt_txt.includes("12:00:00"));
+        renderForecast(dailyData);
+
+      } catch (err) {
+        console.error(err);
+        currentWeatherEl.innerHTML = `<p class="error-msg">Could not get weather for your location.</p>`;
+      }
+    },
+    () => {
+      currentWeatherEl.innerHTML = `<p class="error-msg">Location access denied.</p>`;
+    }
+  );
+});
