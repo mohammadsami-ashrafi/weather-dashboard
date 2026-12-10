@@ -100,23 +100,27 @@ window.addEventListener("load", () => {
   handleSearch();
 });
 
+let weatherChart; // Keep a reference to the chart so we can destroy it later
+
 function renderForecast(forecastData) {
   const forecastEl = document.getElementById("forecast");
   forecastEl.innerHTML = ""; 
 
+  // Arrays to hold data for the chart
+  const dates = [];
+  const temps = [];
+
   forecastData.forEach(day => {
     const iconUrl = `https://openweathermap.org/img/wn/${day.weather[0].icon}.png`;
-    
-    // GET THE DATE
     const dateString = new Date(day.dt_txt).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-    
-    // GET THE TEMP (rounded)
     const temp = Math.round(day.main.temp);
+
+    // Push data to our chart arrays
+    dates.push(dateString);
+    temps.push(temp);
 
     const card = document.createElement("div");
     card.className = "forecast-card";
-    
-    // MAKE SURE YOUR HTML USES THE VARIABLES ABOVE, NOT THE WHOLE OBJECT
     card.innerHTML = `
       <p class="forecast-date">${dateString}</p>
       <img src="${iconUrl}" alt="icon" />
@@ -124,6 +128,43 @@ function renderForecast(forecastData) {
     `;
     
     forecastEl.appendChild(card);
+  });
+
+  // --- BUILD THE CHART ---
+  const ctx = document.getElementById('temp-chart').getContext('2d');
+
+  // If a chart already exists, destroy it before making a new one!
+  if (weatherChart) {
+    weatherChart.destroy();
+  }
+
+  weatherChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: dates,
+      datasets: [{
+        label: 'Temperature (°C)',
+        data: temps,
+        borderColor: '#38bdf8', // Light blue
+        backgroundColor: 'rgba(56, 189, 248, 0.2)', // Transparent blue
+        borderWidth: 2,
+        tension: 0.3, // Makes the line curvy
+        fill: true,
+        pointBackgroundColor: '#38bdf8'
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: {
+          labels: { color: '#e2e8f0' } // White text for dark mode
+        }
+      },
+      scales: {
+        x: { ticks: { color: '#94a3b8' } }, // Slate text
+        y: { ticks: { color: '#94a3b8' } }
+      }
+    }
   });
 }
 

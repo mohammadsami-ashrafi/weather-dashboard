@@ -83,3 +83,11 @@ body {
 #location-btn:hover {
   background: #475569;
 }
+
+.chart-container{
+  margin-top:2rem;
+  background:#1e293b ;
+  padding:1.5rem;
+  border-radius:16px;
+  max-height:300px;
+}
