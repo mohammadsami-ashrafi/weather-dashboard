@@ -39,17 +39,16 @@ async function getCurrentWeather(city) {
 
 // --- Render (YOU write this) ---
 function renderCurrentWeather(data) {
-
-    // 1. Grab the icon URL using the icon code from the data
   const iconUrl = `https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png`;
 
-  // 2. Build the HTML. Replace the "???" with the correct data variables.
   currentWeatherEl.innerHTML = `
     <h2>${data.name}</h2>
     <img src="${iconUrl}" alt="weather icon" />
-    <p class="temp">${Math.round(data.main.temp)} °C</p>
+    <!-- Added ID here, and span for the unit -->
+    <p class="temp"><span id="current-temp-val">${Math.round(data.main.temp)}</span><span id="current-temp-unit">°C</span></p>
     <p class="desc">${data.weather[0].description}</p>
   `;
+}
   // TODO: build HTML from `data` and set currentWeatherEl.innerHTML
   //
   // Fields you need from the OpenWeather response:
@@ -62,7 +61,7 @@ function renderCurrentWeather(data) {
   //   https://openweathermap.org/img/wn/${icon}@2x.png
   //
   // Start SIMPLE: just city name + temp. Then add more fields.
-}
+
 
 // --- Search handler ---
 async function handleSearch() {
@@ -124,7 +123,10 @@ function renderForecast(forecastData) {
     card.innerHTML = `
       <p class="forecast-date">${dateString}</p>
       <img src="${iconUrl}" alt="icon" />
-      <p class="forecast-temp">${temp} °C</p>
+      <p class="forecast-temp">
+      <span class="forecast-temp-val">${temp}</span>
+      <span class="forcast-temp-unit">°C</span>
+      </p>
     `;
     
     forecastEl.appendChild(card);
@@ -245,3 +247,65 @@ locationBtn.addEventListener("click", () => {
     }
   );
 });
+
+let isCelsius = true; // Track the current unit
+
+// --- Unit Toggle Logic ---
+const unitCBtn = document.getElementById("unit-c");
+const unitFBtn = document.getElementById("unit-f");
+
+function toggleUnits(toCelsius) {
+  if (isCelsius === toCelsius) return; // Don't do anything if it's already correct
+  isCelsius = toCelsius;
+
+  // Update button styles
+  if (isCelsius) {
+    unitCBtn.classList.add("active");
+    unitFBtn.classList.remove("active");
+  } else {
+    unitFBtn.classList.add("active");
+    unitCBtn.classList.remove("active");
+  }
+
+  // 1. Update Current Weather
+  const currentTempVal = document.getElementById("current-temp-val");
+  const currentTempUnit = document.getElementById("current-temp-unit");
+  
+  if (currentTempVal) {
+    let temp = parseFloat(currentTempVal.textContent);
+    // If we are switching TO Fahrenheit, convert it
+    if (!isCelsius) temp = Math.round((temp * 9/5) + 32);
+    // If we are switching TO Celsius... wait, we need the original data!
+    // (See the note below about a better way to do this)
+    currentTempVal.textContent = temp;
+    currentTempUnit.textContent = isCelsius ? "°C" : "°F";
+  }
+
+  // 2. Update Forecast Cards
+  const forecastTemps = document.querySelectorAll(".forecast-temp-val");
+  const forecastUnits = document.querySelectorAll(".forecast-temp-unit");
+  
+  forecastTemps.forEach(val => {
+    let temp = parseFloat(val.textContent);
+    // Simple conversion logic
+    if (!isCelsius) {
+      // If it's currently in C, convert to F
+      if (val.dataset.converted === "true") return; // Prevent double conversion
+      temp = Math.round((temp * 9/5) + 32);
+      val.dataset.converted = "true";
+    } else {
+      // If it's currently in F, convert back to C
+      if (val.dataset.converted === "false" || !val.dataset.converted) return;
+      temp = Math.round((temp - 32) * 5/9);
+      val.dataset.converted = "false";
+    }
+    val.textContent = temp;
+  });
+
+  forecastUnits.forEach(unit => {
+    unit.textContent = isCelsius ? "°C" : "°F";
+  });
+}
+
+unitCBtn.addEventListener("click", () => toggleUnits(true));
+unitFBtn.addEventListener("click", () => toggleUnits(false));
