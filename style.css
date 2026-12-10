@@ -113,3 +113,42 @@ body {
   color:#0f172a;
   background-color:#38bdf8;
 }
+.skelton{
+  background: #1e293b;
+  border-radius: 16px;
+  padding: 2rem;
+  min-height: 180px;
+  position: relative;
+  overflow: hidden;
+}
+
+.skelton::after{
+  content: "";
+  position: absolute;
+  top:0;
+  left:-100%;
+  width:100%;
+  height:100%;
+  background: linear-gradient(90deg,transparent,rgba(255,255,255,0.2),transparent);
+  animation: shimmer 1.5s infinite;
+}
+
+@keyframes shimmer{
+  0%{ transform: translateX(-100%); }
+  100%{ transform: translateX(100%); }
+}
+
+/* Smooth transition for background */
+body {
+  transition: background-color 0.5s ease;
+}
+
+/* Dynamic Backgrounds */
+.bg-clear { background-color: #0ea5e9 !important; } /* Bright blue */
+.bg-rain { background-color: #475569 !important; }  /* Moody grey */
+.bg-clouds { background-color: #334155 !important; } /* Slate */
+.bg-snow { background-color: #94a3b8 !important; color: #0f172a; } /* Light grey */
+.bg-default { background-color: #0f172a !important; }
+
+/* Make sure text stays readable on light backgrounds */
+.bg-snow, .bg-snow * { color: #0f172a; }

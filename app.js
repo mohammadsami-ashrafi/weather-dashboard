@@ -44,7 +44,6 @@ function renderCurrentWeather(data) {
   currentWeatherEl.innerHTML = `
     <h2>${data.name}</h2>
     <img src="${iconUrl}" alt="weather icon" />
-    <!-- Added ID here, and span for the unit -->
     <p class="temp"><span id="current-temp-val">${Math.round(data.main.temp)}</span><span id="current-temp-unit">°C</span></p>
     <p class="desc">${data.weather[0].description}</p>
   `;
